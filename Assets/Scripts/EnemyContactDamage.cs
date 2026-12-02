@@ -4,6 +4,7 @@ using UnityEngine;
 public class EnemyContactDamage : MonoBehaviour
 {
     [SerializeField, Min(1)] private int contactDamage = 1;
+    [SerializeField] private EnemyData enemyData;
 
     private void OnCollisionEnter(Collision collision)
     {
@@ -20,6 +21,6 @@ public class EnemyContactDamage : MonoBehaviour
     {
         PlayerHealth playerHealth = other.GetComponentInParent<PlayerHealth>();
         if (playerHealth != null)
-            playerHealth.TakeDamage(contactDamage);
+            playerHealth.TakeDamage(enemyData != null ? Mathf.Max(1, enemyData.damage) : contactDamage);
     }
 }

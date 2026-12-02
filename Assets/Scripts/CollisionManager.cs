@@ -22,6 +22,7 @@ public class CollisionManager : MonoBehaviour
 
     bool isControllable = true;
     bool isRestarting;
+    bool hasLanded;
 
 
     void Awake()
@@ -42,7 +43,7 @@ public class CollisionManager : MonoBehaviour
 
     private void HandleDeath()
     {
-        if (isRestarting) return;
+        if (isRestarting || hasLanded) return;
         isRestarting = true;
 
         if (isControllable)
@@ -67,6 +68,7 @@ public class CollisionManager : MonoBehaviour
                 Debug.Log("LaunchPad Collision Detected");
                 break;
             case "LandingPad":
+                hasLanded = true;
                 ManageCollision(landingAudioClip, landingParticleSystem);
                 break;
             case "Explosion":

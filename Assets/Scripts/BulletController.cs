@@ -3,38 +3,50 @@ using UnityEngine;
 public class BulletController : MonoBehaviour
 {
     [Header("Bullet Settings")]
-    [SerializeField, Min(0.01f)] private float bulletLifeTime = 1f;
+    [SerializeField, Min(0.01f)] private float bulletLifeTime = 3f;
 
     [Header("Impact Effect")]
     [SerializeField] private ParticleSystem impactPrefab;
 
     private int damage = 1;
     private Transform owner;
+    private bool targetsPlayer;
     private bool hasHit;
+    private ParticleSystem[] effects;
+    public Rigidbody Body { get; private set; }
+    public Collider[] Colliders { get; private set; }
 
-    public void Initialize(int bulletDamage, Transform bulletOwner)
+    private void Awake()
+    {
+        Body = GetComponent<Rigidbody>();
+        Colliders = GetComponentsInChildren<Collider>(true);
+        effects = GetComponentsInChildren<ParticleSystem>();
+    }
+
+    public void Initialize(int bulletDamage, Transform bulletOwner, bool targetPlayer = false)
     {
         damage = Mathf.Max(1, bulletDamage);
         owner = bulletOwner;
+        targetsPlayer = targetPlayer;
     }
 
     void OnEnable()
     {
         hasHit = false;
-        foreach (ParticleSystem effect in GetComponentsInChildren<ParticleSystem>())
+        CancelInvoke(nameof(DeactivateBullet));
+        Invoke(nameof(DeactivateBullet), bulletLifeTime);
+        foreach (ParticleSystem effect in effects)
         {
             effect.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             effect.Play(true);
         }
-        CancelInvoke(nameof(DeactivateBullet));
-        Invoke(nameof(DeactivateBullet), bulletLifeTime);
     }
 
     void OnDisable()
     {
-        // A previous shot must not deactivate this bullet when the pool reuses it.
+        // An old shot's timer must not affect the next reuse of this bullet.
         CancelInvoke(nameof(DeactivateBullet));
-        foreach (ParticleSystem effect in GetComponentsInChildren<ParticleSystem>())
+        foreach (ParticleSystem effect in effects)
             effect.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
     }
 
@@ -58,13 +70,21 @@ public class BulletController : MonoBehaviour
             return;
 
         EnemyHealth enemyHealth = other.GetComponentInParent<EnemyHealth>();
+        PlayerHealth playerHealth = other.GetComponentInParent<PlayerHealth>();
+        bool isDamageableTarget = targetsPlayer ? playerHealth != null : enemyHealth != null;
         // Future pickups and other trigger zones should not stop a shot.
-        if (other.isTrigger && enemyHealth == null)
+        if (other.isTrigger && !isDamageableTarget)
             return;
 
         hasHit = true;
         PlayImpact(other);
-        if (enemyHealth != null)
+        if (targetsPlayer && playerHealth != null)
+        {
+            PlayerShield shield = playerHealth.GetComponent<PlayerShield>();
+            if (shield == null || !shield.TryBlockProjectile())
+                playerHealth.TakeDamage(damage);
+        }
+        else if (!targetsPlayer && enemyHealth != null)
             enemyHealth.TakeDamage(damage);
 
         DeactivateBullet();
@@ -75,7 +95,7 @@ public class BulletController : MonoBehaviour
         if (impactPrefab == null)
             return;
 
-        Vector3 velocity = GetComponent<Rigidbody>().linearVelocity;
+        Vector3 velocity = Body.linearVelocity;
         Vector3 incomingDirection = velocity.sqrMagnitude > 0.001f ? velocity.normalized : transform.up;
         // Triggers have no contact normal: approximate it from the surface nearest the previous position.
         Vector3 previousPosition = transform.position - velocity * Time.fixedDeltaTime;

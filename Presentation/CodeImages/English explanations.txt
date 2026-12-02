@@ -1,0 +1,110 @@
+ROCKET BOOST — CODE EXPLANATIONS
+
+Selected excerpts from the actual Unity project. Comments and blank lines are omitted for readability; source line numbers are retained.
+
+STABILIZER
+Hold SPACE to stop drifting while keeping manual aim.
+
+1. Read SPACE
+IsPressed() checks whether the stabilizer input is held. FixedUpdate applies the movement state during physics updates.
+
+2. Stop the drift
+Changing state clears linear velocity. While stabilization is active, FixedUpdate keeps velocity at zero and stops the thruster.
+
+3. Lock position, keep aiming
+Gravity is disabled and position constraints are frozen. Rotation and shooting are still processed, so the player can aim and fire.
+
+4. Restore the original setup
+Releasing SPACE restores the previous gravity setting and position locks, preserving the current rotation constraints.
+
+PlayerMovement.cs, lines 49-49: Read the input
+PlayerMovement.cs, lines 64-82: Lock and restore movement
+PlayerMovement.cs, lines 60-61: Still called in FixedUpdate
+
+---
+
+SHIELD / ENERGY
+A limited resource: hold to defend, release to recharge.
+
+1. Activate while held
+Held reads the right mouse button. The shield needs charge and must not be waiting for the button to be released.
+
+2. Consume the charge
+Time.deltaTime drains one second of charge per second of gameplay. At zero charge, needsRelease prevents immediate reactivation.
+
+3. Recharge after release
+Recharging only runs while the button is released. rechargeWait delays recovery; Mathf.Min prevents exceeding maximum charge.
+
+4. Update the visual and HUD
+SetActive switches the shield effect. ShieldChanged sends the current charge, maximum charge and active state to the HUD.
+
+PlayerShield.cs, lines 55-67: Activation and depletion
+PlayerShield.cs, lines 68-77: Recharge and HUD notification
+
+---
+
+SHIELD / PROTECTION
+An active shield blocks projectiles and disables player fire.
+
+1. Use one shared rule
+BlocksShooting checks that the shield can be used, then considers its active state or an eligible right-click held this frame.
+
+2. Prevent simultaneous firing
+CanShoot returns false while BlocksShooting is true. Checking the held input also covers shooting before the shield Update runs.
+
+3. Apply damage conditionally
+The enemy bullet queries TryBlockProjectile(). Damage only reaches PlayerHealth if no shield exists or the shield cannot block.
+
+4. Protection has a scope
+This check belongs to projectile collisions. The shield does not cancel contact damage or the instant death caused by explosive mines.
+
+PlayerShield.cs, lines 27-32: Shared shield state
+PlayerShooting.cs, lines 84-85: Player fire gate inside CanShoot
+PlayerShield.cs, lines 80-80: Projectile protection query
+BulletController.cs, lines 81-86: Enemy projectile collision
+
+---
+
+ENEMY FIRE / TIMING
+Two firing points, one shared cooldown.
+
+1. Wait before the first shot
+OnEnable schedules the first attack using initialDelay. This also resets the timer when an enemy is enabled again.
+
+2. Check readiness
+CanShoot requires an enabled component, an unpaused game, assigned references and an expired cooldown. Update calls Shoot repeatedly.
+
+3. Support two launch points
+The enemy always uses the first ShootPoint. It also fires from the second one when assigned and different from the first.
+
+4. Share the cooldown
+Both projectiles form one burst. nextShotTime schedules the next attack using fireInterval, clamped to at least 0.01 seconds.
+
+EnemyShooting.cs, lines 36-39: Initial delay
+EnemyShooting.cs, lines 55-60: Ready-to-fire check
+EnemyShooting.cs, lines 62-72: Fire the burst
+
+---
+
+ENEMY FIRE / PROJECTILE
+Reuse the bullet, set its direction, then apply player damage.
+
+1. Reuse instead of recreating
+The pool supplies an inactive bullet. Its position, appearance, owner and damage are prepared before activation starts its effects and lifetime.
+
+2. Separate direction and rotation
+ShootPoint.forward (the blue Z axis) sets the flight direction. bulletRotationOffset adjusts how the model looks without changing that direction.
+
+3. Launch and target the player
+Gravity is disabled and velocity equals direction times bulletSpeed. targetPlayer: true makes BulletController damage the player, subject to the shield check.
+
+4. Return to the pool
+A collision deactivates the bullet. If it hits nothing, its lifetime timer deactivates it instead. The inactive object can be reused for another shot.
+
+EnemyShooting.cs, lines 77-78: Reuse an inactive bullet
+EnemyShooting.cs, lines 87-99: Separate flight direction and appearance
+EnemyShooting.cs, lines 107-110: Launch in a straight line
+BulletController.cs, lines 37-37: Set the lifetime on activation
+
+---
+

@@ -19,6 +19,7 @@ public class PlayerShooting : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float shootingVolume = 0.7f;
 
     private AudioSource shootingAudioSource;
+    private PlayerShield playerShield;
 
     private Transform bulletSpawnPoint;
     private ObjectPool bulletPool;
@@ -32,6 +33,7 @@ public class PlayerShooting : MonoBehaviour
 
     private void Awake()
     {
+        playerShield = GetComponent<PlayerShield>();
         maxAmmo = Mathf.Max(1, maxAmmo);
         currentAmmo = Mathf.Clamp(currentAmmo, 0, maxAmmo);
         // Keep shooting separate from the engine audio stopped by PlayerMovement.
@@ -41,6 +43,8 @@ public class PlayerShooting : MonoBehaviour
         shootingAudioSource.playOnAwake = false;
         shootingAudioSource.loop = false;
         shootingAudioSource.spatialBlend = 0f;
+        if (GameAudio.Instance != null)
+            shootingAudioSource.outputAudioMixerGroup = GameAudio.Instance.SfxGroup;
     }
 
     /// <summary>Returns true when ammo was restored. Infinite ammo does not consume pickups.</summary>
@@ -77,6 +81,8 @@ public class PlayerShooting : MonoBehaviour
     /// <returns></returns>
     public bool CanShoot()
     {        
+        if (Time.timeScale <= 0f || (playerShield != null && playerShield.BlocksShooting))
+            return false;
         //Check if enough time has passed since the last shot and if there is ammo available 
         // or infinite ammo is enabled
         return (Time.time - lastShotTime >= bulletRate) && (infiniteAmmo || currentAmmo > 0);

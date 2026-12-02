@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -8,6 +7,7 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private InputAction thrust;
     [SerializeField] private InputAction rotation;
     [SerializeField] private InputAction shoot;
+    [SerializeField] private InputAction stabilize = new InputAction("Stabilize", InputActionType.Button, "<Keyboard>/space");
     
     [Header("Movement Settings")]
     [SerializeField] private float moveForce = 15f;
@@ -24,6 +24,9 @@ public class PlayerMovement : MonoBehaviour
     Rigidbody rb;
     AudioSource audioSource;
     PlayerShooting playerShooting;
+    private RigidbodyConstraints previousPositionConstraints;
+    private bool previousUseGravity;
+    public bool IsStabilizing { get; private set; }
 
 
     void OnEnable()
@@ -31,9 +34,10 @@ public class PlayerMovement : MonoBehaviour
         thrust.Enable();
         rotation.Enable();
         shoot.Enable();
+        stabilize.Enable();
     }
 
-    void Start()
+    void Awake()
     {
         rb = GetComponent<Rigidbody>();
         audioSource = GetComponent<AudioSource>();
@@ -42,9 +46,53 @@ public class PlayerMovement : MonoBehaviour
 
     void FixedUpdate()
     {
-        ProcessThrust();
+        SetStabilizing(stabilize.IsPressed());
+        if (IsStabilizing)
+        {
+            // Stabilization takes priority when W and Space are held together.
+            rb.linearVelocity = Vector3.zero;
+            StopThrusting();
+        }
+        else
+        {
+            ProcessThrust();
+        }
         ProcessRotation();
         ProcessShooting();
+    }
+
+    private void SetStabilizing(bool active)
+    {
+        if (IsStabilizing == active || rb == null) return;
+        IsStabilizing = active;
+        rb.linearVelocity = Vector3.zero;
+        if (active)
+        {
+            previousPositionConstraints = rb.constraints & RigidbodyConstraints.FreezePosition;
+            previousUseGravity = rb.useGravity;
+            rb.useGravity = false;
+            rb.constraints |= RigidbodyConstraints.FreezePosition;
+        }
+        else
+        {
+            // Preserve the level's original position locks and the current rotation locks.
+            rb.constraints = (rb.constraints & ~RigidbodyConstraints.FreezePosition) | previousPositionConstraints;
+            rb.useGravity = previousUseGravity;
+        }
+    }
+
+    void OnDisable()
+    {
+        SetStabilizing(false);
+        thrust.Disable();
+        rotation.Disable();
+        shoot.Disable();
+        stabilize.Disable();
+        // CollisionManager may have just started the death/landing audio on this source.
+        // Only stop the engine particles here, leaving that audio untouched.
+        if (thrustParticleSystem != null) thrustParticleSystem.Stop();
+        if (leftThrustParticleSystem != null) leftThrustParticleSystem.Stop();
+        if (rightThrustParticleSystem != null) rightThrustParticleSystem.Stop();
     }
 
     /// <summary>

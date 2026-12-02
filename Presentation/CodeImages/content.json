@@ -1,0 +1,627 @@
+[
+  {
+    "slug": "01-stabilizer",
+    "title": "STABILIZER",
+    "subtitle": "Hold SPACE to stop drifting while keeping manual aim.",
+    "accent": "#39D5E8",
+    "tag": "MOVEMENT / PRECISION",
+    "groups": [
+      {
+        "file": "PlayerMovement.cs",
+        "label": "Read the input",
+        "range": "49-49",
+        "lines": [
+          {
+            "text": "SetStabilizing(stabilize.IsPressed());",
+            "number": 49
+          }
+        ]
+      },
+      {
+        "file": "PlayerMovement.cs",
+        "label": "Lock and restore movement",
+        "range": "64-82",
+        "lines": [
+          {
+            "text": "private void SetStabilizing(bool active)",
+            "number": 64
+          },
+          {
+            "text": "{",
+            "number": 65
+          },
+          {
+            "text": "    if (IsStabilizing == active || rb == null) return;",
+            "number": 66
+          },
+          {
+            "text": "    IsStabilizing = active;",
+            "number": 67
+          },
+          {
+            "text": "    rb.linearVelocity = Vector3.zero;",
+            "number": 68
+          },
+          {
+            "text": "    if (active)",
+            "number": 69
+          },
+          {
+            "text": "    {",
+            "number": 70
+          },
+          {
+            "text": "        previousPositionConstraints = rb.constraints & RigidbodyConstraints.FreezePosition;",
+            "number": 71
+          },
+          {
+            "text": "        previousUseGravity = rb.useGravity;",
+            "number": 72
+          },
+          {
+            "text": "        rb.useGravity = false;",
+            "number": 73
+          },
+          {
+            "text": "        rb.constraints |= RigidbodyConstraints.FreezePosition;",
+            "number": 74
+          },
+          {
+            "text": "    }",
+            "number": 75
+          },
+          {
+            "text": "    else",
+            "number": 76
+          },
+          {
+            "text": "    {",
+            "number": 77
+          },
+          {
+            "text": "        rb.constraints = (rb.constraints & ~RigidbodyConstraints.FreezePosition) | previousPositionConstraints;",
+            "number": 79
+          },
+          {
+            "text": "        rb.useGravity = previousUseGravity;",
+            "number": 80
+          },
+          {
+            "text": "    }",
+            "number": 81
+          },
+          {
+            "text": "}",
+            "number": 82
+          }
+        ]
+      },
+      {
+        "file": "PlayerMovement.cs",
+        "label": "Still called in FixedUpdate",
+        "range": "60-61",
+        "lines": [
+          {
+            "text": "ProcessRotation();",
+            "number": 60
+          },
+          {
+            "text": "ProcessShooting();",
+            "number": 61
+          }
+        ]
+      }
+    ],
+    "notes": [
+      [
+        "Read SPACE",
+        "IsPressed() checks whether the stabilizer input is held. FixedUpdate applies the movement state during physics updates."
+      ],
+      [
+        "Stop the drift",
+        "Changing state clears linear velocity. While stabilization is active, FixedUpdate keeps velocity at zero and stops the thruster."
+      ],
+      [
+        "Lock position, keep aiming",
+        "Gravity is disabled and position constraints are frozen. Rotation and shooting are still processed, so the player can aim and fire."
+      ],
+      [
+        "Restore the original setup",
+        "Releasing SPACE restores the previous gravity setting and position locks, preserving the current rotation constraints."
+      ]
+    ],
+    "anchors": [
+      "SetStabilizing(stabilize.IsPressed())",
+      "rb.linearVelocity = Vector3.zero",
+      "rb.useGravity = false",
+      "rb.constraints = (rb.constraints"
+    ]
+  },
+  {
+    "slug": "02-shield-energy",
+    "title": "SHIELD / ENERGY",
+    "subtitle": "A limited resource: hold to defend, release to recharge.",
+    "accent": "#39D5E8",
+    "tag": "DEFENCE / RESOURCE MANAGEMENT",
+    "groups": [
+      {
+        "file": "PlayerShield.cs",
+        "label": "Activation and depletion",
+        "range": "55-67",
+        "lines": [
+          {
+            "text": "bool held = Held;",
+            "number": 55
+          },
+          {
+            "text": "if (!held) needsRelease = false;",
+            "number": 56
+          },
+          {
+            "text": "bool active = held && !needsRelease && CurrentCharge > 0f;",
+            "number": 57
+          },
+          {
+            "text": "if (active)",
+            "number": 58
+          },
+          {
+            "text": "{",
+            "number": 59
+          },
+          {
+            "text": "    CurrentCharge = Mathf.Max(0f, CurrentCharge - Time.deltaTime);",
+            "number": 60
+          },
+          {
+            "text": "    rechargeWait = rechargeDelay;",
+            "number": 61
+          },
+          {
+            "text": "    if (CurrentCharge <= 0f)",
+            "number": 62
+          },
+          {
+            "text": "    {",
+            "number": 63
+          },
+          {
+            "text": "        active = false;",
+            "number": 64
+          },
+          {
+            "text": "        needsRelease = true;",
+            "number": 65
+          },
+          {
+            "text": "    }",
+            "number": 66
+          },
+          {
+            "text": "}",
+            "number": 67
+          }
+        ]
+      },
+      {
+        "file": "PlayerShield.cs",
+        "label": "Recharge and HUD notification",
+        "range": "68-77",
+        "lines": [
+          {
+            "text": "else if (!held)",
+            "number": 68
+          },
+          {
+            "text": "{",
+            "number": 69
+          },
+          {
+            "text": "    float rechargeTime = Mathf.Max(0f, Time.deltaTime - rechargeWait);",
+            "number": 71
+          },
+          {
+            "text": "    rechargeWait = Mathf.Max(0f, rechargeWait - Time.deltaTime);",
+            "number": 72
+          },
+          {
+            "text": "    CurrentCharge = Mathf.Min(maxDuration, CurrentCharge + rechargeTime * rechargePerSecond);",
+            "number": 73
+          },
+          {
+            "text": "}",
+            "number": 74
+          },
+          {
+            "text": "SetActive(active);",
+            "number": 76
+          },
+          {
+            "text": "ShieldChanged?.Invoke(CurrentCharge, maxDuration, IsActive);",
+            "number": 77
+          }
+        ]
+      }
+    ],
+    "notes": [
+      [
+        "Activate while held",
+        "Held reads the right mouse button. The shield needs charge and must not be waiting for the button to be released."
+      ],
+      [
+        "Consume the charge",
+        "Time.deltaTime drains one second of charge per second of gameplay. At zero charge, needsRelease prevents immediate reactivation."
+      ],
+      [
+        "Recharge after release",
+        "Recharging only runs while the button is released. rechargeWait delays recovery; Mathf.Min prevents exceeding maximum charge."
+      ],
+      [
+        "Update the visual and HUD",
+        "SetActive switches the shield effect. ShieldChanged sends the current charge, maximum charge and active state to the HUD."
+      ]
+    ],
+    "anchors": [
+      "bool active = held",
+      "CurrentCharge = Mathf.Max",
+      "float rechargeTime",
+      "SetActive(active)"
+    ]
+  },
+  {
+    "slug": "03-shield-protection",
+    "title": "SHIELD / PROTECTION",
+    "subtitle": "An active shield blocks projectiles and disables player fire.",
+    "accent": "#B69CFF",
+    "tag": "DEFENCE / COMBAT RULES",
+    "groups": [
+      {
+        "file": "PlayerShield.cs",
+        "label": "Shared shield state",
+        "range": "27-32",
+        "lines": [
+          {
+            "text": "private bool Held => Mouse.current != null && Mouse.current.rightButton.isPressed;",
+            "number": 27
+          },
+          {
+            "text": "private bool CanUse => isActiveAndEnabled && !health.IsDead && (movement == null || movement.enabled);",
+            "number": 28
+          },
+          {
+            "text": "public bool BlocksShooting => CanUse && (IsActive || (Held && !needsRelease && CurrentCharge > 0f));",
+            "number": 32
+          }
+        ]
+      },
+      {
+        "file": "PlayerShooting.cs",
+        "label": "Player fire gate inside CanShoot",
+        "range": "84-85",
+        "lines": [
+          {
+            "text": "if (Time.timeScale <= 0f || (playerShield != null && playerShield.BlocksShooting))",
+            "number": 84
+          },
+          {
+            "text": "    return false;",
+            "number": 85
+          }
+        ]
+      },
+      {
+        "file": "PlayerShield.cs",
+        "label": "Projectile protection query",
+        "range": "80-80",
+        "lines": [
+          {
+            "text": "public bool TryBlockProjectile() => BlocksShooting;",
+            "number": 80
+          }
+        ]
+      },
+      {
+        "file": "BulletController.cs",
+        "label": "Enemy projectile collision",
+        "range": "81-86",
+        "lines": [
+          {
+            "text": "if (targetsPlayer && playerHealth != null)",
+            "number": 81
+          },
+          {
+            "text": "{",
+            "number": 82
+          },
+          {
+            "text": "    PlayerShield shield = playerHealth.GetComponent<PlayerShield>();",
+            "number": 83
+          },
+          {
+            "text": "    if (shield == null || !shield.TryBlockProjectile())",
+            "number": 84
+          },
+          {
+            "text": "        playerHealth.TakeDamage(damage);",
+            "number": 85
+          },
+          {
+            "text": "}",
+            "number": 86
+          }
+        ]
+      }
+    ],
+    "notes": [
+      [
+        "Use one shared rule",
+        "BlocksShooting checks that the shield can be used, then considers its active state or an eligible right-click held this frame."
+      ],
+      [
+        "Prevent simultaneous firing",
+        "CanShoot returns false while BlocksShooting is true. Checking the held input also covers shooting before the shield Update runs."
+      ],
+      [
+        "Apply damage conditionally",
+        "The enemy bullet queries TryBlockProjectile(). Damage only reaches PlayerHealth if no shield exists or the shield cannot block."
+      ],
+      [
+        "Protection has a scope",
+        "This check belongs to projectile collisions. The shield does not cancel contact damage or the instant death caused by explosive mines."
+      ]
+    ],
+    "anchors": [
+      "public bool BlocksShooting",
+      "if (Time.timeScale",
+      "if (shield == null",
+      "if (targetsPlayer && playerHealth"
+    ]
+  },
+  {
+    "slug": "04-enemy-fire-timing",
+    "title": "ENEMY FIRE / TIMING",
+    "subtitle": "Two firing points, one shared cooldown.",
+    "accent": "#FFBD73",
+    "tag": "ENEMIES / ATTACK PATTERN",
+    "groups": [
+      {
+        "file": "EnemyShooting.cs",
+        "label": "Initial delay",
+        "range": "36-39",
+        "lines": [
+          {
+            "text": "private void OnEnable()",
+            "number": 36
+          },
+          {
+            "text": "{",
+            "number": 37
+          },
+          {
+            "text": "    nextShotTime = Time.time + initialDelay;",
+            "number": 38
+          },
+          {
+            "text": "}",
+            "number": 39
+          }
+        ]
+      },
+      {
+        "file": "EnemyShooting.cs",
+        "label": "Ready-to-fire check",
+        "range": "55-60",
+        "lines": [
+          {
+            "text": "public bool CanShoot()",
+            "number": 55
+          },
+          {
+            "text": "{",
+            "number": 56
+          },
+          {
+            "text": "    return isActiveAndEnabled && Time.timeScale > 0f",
+            "number": 57
+          },
+          {
+            "text": "        && bulletSpawnPoint != null && bulletPool != null",
+            "number": 58
+          },
+          {
+            "text": "        && Time.time >= nextShotTime;",
+            "number": 59
+          },
+          {
+            "text": "}",
+            "number": 60
+          }
+        ]
+      },
+      {
+        "file": "EnemyShooting.cs",
+        "label": "Fire the burst",
+        "range": "62-72",
+        "lines": [
+          {
+            "text": "public void Shoot()",
+            "number": 62
+          },
+          {
+            "text": "{",
+            "number": 63
+          },
+          {
+            "text": "    if (!CanShoot()) return;",
+            "number": 64
+          },
+          {
+            "text": "    ShootFromPoint(bulletSpawnPoint);",
+            "number": 66
+          },
+          {
+            "text": "    if (enabled && bulletSpawnPoint2 != null && bulletSpawnPoint2 != bulletSpawnPoint)",
+            "number": 67
+          },
+          {
+            "text": "        ShootFromPoint(bulletSpawnPoint2);",
+            "number": 68
+          },
+          {
+            "text": "    nextShotTime = Time.time + Mathf.Max(0.01f, fireInterval);",
+            "number": 71
+          },
+          {
+            "text": "}",
+            "number": 72
+          }
+        ]
+      }
+    ],
+    "notes": [
+      [
+        "Wait before the first shot",
+        "OnEnable schedules the first attack using initialDelay. This also resets the timer when an enemy is enabled again."
+      ],
+      [
+        "Check readiness",
+        "CanShoot requires an enabled component, an unpaused game, assigned references and an expired cooldown. Update calls Shoot repeatedly."
+      ],
+      [
+        "Support two launch points",
+        "The enemy always uses the first ShootPoint. It also fires from the second one when assigned and different from the first."
+      ],
+      [
+        "Share the cooldown",
+        "Both projectiles form one burst. nextShotTime schedules the next attack using fireInterval, clamped to at least 0.01 seconds."
+      ]
+    ],
+    "anchors": [
+      "nextShotTime = Time.time + initialDelay",
+      "return isActiveAndEnabled",
+      "ShootFromPoint(bulletSpawnPoint);",
+      "nextShotTime = Time.time + Mathf"
+    ]
+  },
+  {
+    "slug": "05-enemy-projectile",
+    "title": "ENEMY FIRE / PROJECTILE",
+    "subtitle": "Reuse the bullet, set its direction, then apply player damage.",
+    "accent": "#FFBD73",
+    "tag": "ENEMIES / PROJECTILE LIFECYCLE",
+    "groups": [
+      {
+        "file": "EnemyShooting.cs",
+        "label": "Reuse an inactive bullet",
+        "range": "77-78",
+        "lines": [
+          {
+            "text": "GameObject bullet = bulletPool.GetObjectFromPool(false);",
+            "number": 77
+          },
+          {
+            "text": "BulletController controller = bullet.GetComponent<BulletController>();",
+            "number": 78
+          }
+        ]
+      },
+      {
+        "file": "EnemyShooting.cs",
+        "label": "Separate flight direction and appearance",
+        "range": "87-99",
+        "lines": [
+          {
+            "text": "Vector3 shootDirection = spawnPoint.forward;",
+            "number": 87
+          },
+          {
+            "text": "Quaternion bulletRotation =",
+            "number": 89
+          },
+          {
+            "text": "    spawnPoint.rotation * Quaternion.Euler(bulletRotationOffset);",
+            "number": 90
+          },
+          {
+            "text": "bullet.transform.SetPositionAndRotation(",
+            "number": 92
+          },
+          {
+            "text": "    spawnPoint.position,",
+            "number": 93
+          },
+          {
+            "text": "    bulletRotation",
+            "number": 94
+          },
+          {
+            "text": ");",
+            "number": 95
+          },
+          {
+            "text": "controller.Initialize(bulletDamage, transform, targetPlayer: true);",
+            "number": 98
+          },
+          {
+            "text": "bullet.SetActive(true);",
+            "number": 99
+          }
+        ]
+      },
+      {
+        "file": "EnemyShooting.cs",
+        "label": "Launch in a straight line",
+        "range": "107-110",
+        "lines": [
+          {
+            "text": "body.useGravity = false;",
+            "number": 107
+          },
+          {
+            "text": "body.angularVelocity = Vector3.zero;",
+            "number": 108
+          },
+          {
+            "text": "body.linearVelocity = shootDirection * bulletSpeed;",
+            "number": 110
+          }
+        ]
+      },
+      {
+        "file": "BulletController.cs",
+        "label": "Set the lifetime on activation",
+        "range": "37-37",
+        "lines": [
+          {
+            "text": "Invoke(nameof(DeactivateBullet), bulletLifeTime);",
+            "number": 37
+          }
+        ]
+      }
+    ],
+    "notes": [
+      [
+        "Reuse instead of recreating",
+        "The pool supplies an inactive bullet. Its position, appearance, owner and damage are prepared before activation starts its effects and lifetime."
+      ],
+      [
+        "Separate direction and rotation",
+        "ShootPoint.forward (the blue Z axis) sets the flight direction. bulletRotationOffset adjusts how the model looks without changing that direction."
+      ],
+      [
+        "Launch and target the player",
+        "Gravity is disabled and velocity equals direction times bulletSpeed. targetPlayer: true makes BulletController damage the player, subject to the shield check."
+      ],
+      [
+        "Return to the pool",
+        "A collision deactivates the bullet. If it hits nothing, its lifetime timer deactivates it instead. The inactive object can be reused for another shot."
+      ]
+    ],
+    "anchors": [
+      "GameObject bullet = bulletPool",
+      "Vector3 shootDirection",
+      "body.linearVelocity",
+      "Invoke(nameof"
+    ]
+  }
+]

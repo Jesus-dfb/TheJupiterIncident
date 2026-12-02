@@ -19,7 +19,7 @@ public class ObjectPool : MonoBehaviour
     /// </summary>
     private void CreatePool()
     {
-        for (int i = 0; i < poolSize; i++)
+        while (objectPoolList.Count < poolSize)
         {
             CreateNewObject();
         }
@@ -48,7 +48,7 @@ public class ObjectPool : MonoBehaviour
     public GameObject GetObjectFromPool(bool activate = true)
     {
         // Find an inactive object in the pool list
-        GameObject theObject = objectPoolList.Find(obj => !obj.activeInHierarchy);
+        GameObject theObject = objectPoolList.Find(obj => obj != null && !obj.activeInHierarchy);
 
         if (theObject == null)
         {
@@ -57,6 +57,15 @@ public class ObjectPool : MonoBehaviour
 
         theObject.SetActive(activate);
         return theObject;
+    }
+
+    // Position first: pooled enemy OnEnable methods use this as their new origin.
+    public GameObject GetObjectFromPool(Vector3 spawnPosition)
+    {
+        GameObject enemy = GetObjectFromPool(false);
+        enemy.transform.position = spawnPosition;
+        enemy.SetActive(true);
+        return enemy;
     }
     
 

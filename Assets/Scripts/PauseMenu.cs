@@ -10,6 +10,7 @@ public class PauseMenu : MonoBehaviour
 {
     [SerializeField] private GameObject pausePanel;
     [SerializeField] private RawImage frozenFrame;
+    [SerializeField] private GameObject settingsCanvas;
     [SerializeField] private string mainMenuSceneName = "MainMenu";
 
     public bool IsPaused { get; private set; }
@@ -25,6 +26,7 @@ public class PauseMenu : MonoBehaviour
     {
         pausePanel.SetActive(false);
         frozenFrame.gameObject.SetActive(false);
+        if (settingsCanvas != null) settingsCanvas.SetActive(false);
         foreach (Text label in GetComponentsInChildren<Text>(true))
         {
             if (label.font == null)
@@ -36,6 +38,11 @@ public class PauseMenu : MonoBehaviour
     {
         if (leaving || Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame)
             return;
+        if (IsPaused && settingsCanvas != null && settingsCanvas.activeSelf)
+        {
+            settingsCanvas.SetActive(false);
+            return;
+        }
         if (IsPaused) ResumeGame();
         else PauseGame();
     }
@@ -50,6 +57,7 @@ public class PauseMenu : MonoBehaviour
         IsPaused = true;
         Time.timeScale = 0f;
         AudioListener.pause = true;
+        GameAudio.Instance?.SetPaused(true);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
         captureRoutine = StartCoroutine(CaptureFrame());
@@ -87,8 +95,15 @@ public class PauseMenu : MonoBehaviour
         RestoreGame();
     }
 
+    public void OpenSettings()
+    {
+        if (!leaving && IsPaused && pausePanel.activeSelf && settingsCanvas != null)
+            settingsCanvas.SetActive(true);
+    }
+
     private void RestoreGame()
     {
+        if (settingsCanvas != null) settingsCanvas.SetActive(false);
         if (pausePanel != null) pausePanel.SetActive(false);
         if (frozenFrame != null)
         {
@@ -104,6 +119,7 @@ public class PauseMenu : MonoBehaviour
         IsPaused = false;
         Time.timeScale = previousTimeScale;
         AudioListener.pause = previousAudioPause;
+        GameAudio.Instance?.SetPaused(false);
         Cursor.lockState = previousCursorLock;
         Cursor.visible = previousCursorVisible;
         if (EventSystem.current != null)

@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec9df0b8d4d96974796fdbf23c6af67e, type: 3}
+  m_Name: TigerMosquito
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyData
+  enemyName: TigerMosquito
+  enemyPrefab: {fileID: 2790242820853276189, guid: 37b24c83317affe44b55b0db51c5771a, type: 3}
+  health: 2
+  damage: 2
